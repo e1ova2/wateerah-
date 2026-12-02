@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>وَتيرة | Wateerah</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #e9dfd0;
+  color: #24211d;
+  padding: 24px 16px;
+}
+.container { max-width: 650px; margin: auto; }
+header { display:flex; justify-content:space-between; align-items:center; }
+.logo { font-size:30px; font-weight:900; letter-spacing:1px; }
+.tag { font-size:13px; color:#766c60; margin-top:5px; }
+.date { background:#27231f; color:#f4eadb; padding:10px 14px; border-radius:20px; font-size:12px; }
+.hero {
+  background:#292520; color:#f4eadb;
+  padding:28px; border-radius:25px; margin-top:25px;
+}
+.hero small { color:#c6b9a6; }
+.hero h1 { font-size:29px; margin:12px 0; }
+.hero p { color:#c6b9a6; font-size:14px; }
+.stats { display:flex; gap:10px; margin-top:22px; }
+.stat { background:#403a32; padding:12px; border-radius:14px; flex:1; text-align:center; }
+.stat strong { display:block; font-size:22px; }
+.stat span { font-size:11px; color:#c6b9a6; }
+h2 { font-size:19px; margin-top:30px; }
+.add {
+  background:#f8f3eb; padding:18px; border-radius:20px;
+}
+input {
+  width:100%; padding:14px; border:1px solid #ded4c6;
+  border-radius:12px; background:#fffdf9; font-size:14px;
+  margin-bottom:10px; outline:none; color:#24211d;
+}
+input:focus { border-color:#65594b; }
+button {
+  border:0; border-radius:12px; padding:13px;
+  background:#292520; color:#f4eadb;
+  font-size:14px; cursor:pointer;
+}
+.add button { width:100%; }
+.tasks { display:grid; gap:10px; margin-top:15px; }
+.task {
+  background:#f8f3eb; border-radius:16px;
+  padding:15px; display:flex; align-items:center; gap:12px;
+}
+.task.done .task-name { text-decoration:line-through; opacity:.5; }
+.task-info { flex:1; min-width:0; }
+.task-name { font-weight:bold; overflow-wrap:anywhere; }
+.task-time { color:#83786b; font-size:12px; margin-top:6px; }
+.check { width:23px; height:23px; accent-color:#292520; }
+.delete { background:transparent; color:#8d5748; padding:7px; }
+.empty { color:#85796b; text-align:center; padding:25px; font-size:14px; }
+footer { text-align:center; color:#85796b; font-size:12px; padding:30px; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <div>
+    <div class="logo">وَتيرة.</div>
+    <div class="tag">رتّب يومك، على وتيرتك 🤎</div>
+  </div>
+  <div class="date" id="today"></div>
+</header>
+
+<section class="hero">
+  <small>مساحتك لتنظيم يومك</small>
+  <h1>هلا! وش عندك اليوم؟</h1>
+  <p>خذ يومك خطوة خطوة، وكل إنجاز يستاهل.</p>
+  <div class="stats">
+    <div class="stat"><strong id="total">0</strong><span>كل المهام</span></div>
+    <div class="stat"><strong id="finished">0</strong><span>خلصتي</span></div>
+    <div class="stat"><strong id="remaining">0</strong><span>باقي لك</span></div>
+  </div>
+</section>
+
+<h2>أضيفي مهمة جديدة ✨</h2>
+<section class="add">
+  <input id="taskInput" placeholder="وش ودك تنجزين؟">
+  <input id="taskTime" type="time">
+  <button onclick="addTask()">+ أضيفي المهمة</button>
+</section>
+
+<h2>جدولك اليوم 📅</h2>
+<div class="tasks" id="tasks"></div>
+<footer>وَتيرة — يومك، على مزاجك 🤎</footer>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("wateerahTasks") || "[]");
+
+function save() {
+  localStorage.setItem("wateerahTasks", JSON.stringify(tasks));
+  render();
+}
+
+function addTask() {
+  const name = document.getElementById("taskInput").value.trim();
+  const time = document.getElementById("taskTime").value;
+
+  if (!name) {
+    alert("اكتبي المهمة أول!");
+    return;
+  }
+
+  tasks.push({
+    id: Date.now(),
+    name,
+    time,
+    done: false
+  });
+
+  document.getElementById("taskInput").value = "";
+  document.getElementById("taskTime").value = "";
+  save();
+}
+
+function toggleTask(id) {
+  tasks = tasks.map(t => t.id === id ? {...t, done: !t.done} : t);
+  save();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+}
+
+function render() {
+  const list = document.getElementById("tasks");
+  document.getElementById("total").textContent = tasks.length;
+  document.getElementById("finished").textContent = tasks.filter(t => t.done).length;
+  document.getElementById("remaining").textContent = tasks.filter(t => !t.done).length;
+
+  const sorted = [...tasks].sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
+
+  if (!sorted.length) {
+    list.innerHTML = '<div class="empty">ما عندك مهام للحين، يلا أضيفي أول مهمة 🤎</div>';
+    return;
+  }
+
+  list.innerHTML = sorted.map(t => `
+    <div class="task ${t.done ? "done" : ""}">
+      <input class="check" type="checkbox" ${t.done ? "checked" : ""}
+        onchange="toggleTask(${t.id})">
+      <div class="task-info">
+        <div class="task-name">${escapeText(t.name)}</div>
+        <div class="task-time">${t.time || "بدون وقت محدد"}</div>
+      </div>
+      <button class="delete" onclick="deleteTask(${t.id})">حذف</button>
+    </div>
+  `).join("");
+}
+
+function escapeText(s) {
+  return s.replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+document.getElementById("today").textContent =
+  new Intl.DateTimeFormat("ar-SA", {
+    weekday:"long", day:"numeric", month:"long"
+  }).format(new Date());
+
+render();
+</script>
+</body>
+</html>
